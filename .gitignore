@@ -1,0 +1,42 @@
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.key
+
+# Original source data
+data/raw/*
+!data/raw/.gitkeep
+
+# Assessment documents
+*.pdf
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+
+# Testing and linting cache
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db

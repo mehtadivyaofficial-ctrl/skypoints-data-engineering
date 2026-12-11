@@ -1,0 +1,52 @@
+﻿CREATE OR REPLACE VIEW
+SKYPOINTS_DB.STAGING.VW_REDEMPTION_VALIDATION AS
+
+SELECT
+    *,
+
+    CASE
+        WHEN ARRAY_INDEX IS NULL
+            THEN 'RDQ008'
+
+        WHEN MEMBER_ID IS NULL
+            THEN 'RDQ001'
+
+        WHEN TXN_ID IS NULL
+            THEN 'RDQ002'
+
+        WHEN TXN_DATE IS NULL
+            THEN 'RDQ003'
+
+        WHEN PARTNER IS NULL
+            THEN 'RDQ004'
+
+        WHEN MILES_REDEEMED IS NULL
+          OR MILES_REDEEMED < 0
+            THEN 'RDQ005'
+
+        WHEN STATUS IS NULL
+          OR STATUS NOT IN (
+              'COMPLETED',
+              'PENDING',
+              'FAILED',
+              'CANCELLED'
+          )
+            THEN 'RDQ006'
+
+        WHEN FEED_DATE IS NULL
+            THEN 'RDQ007'
+
+        WHEN TXN_DATE > FEED_DATE
+            THEN 'RDQ009'
+
+        WHEN LENGTH(MEMBER_ID) > 18
+          OR LENGTH(TXN_ID) > 100
+          OR LENGTH(PARTNER) > 255
+          OR LENGTH(STATUS) > 50
+            THEN 'RDQ010'
+
+        ELSE NULL
+
+    END AS RULE_ID
+
+FROM SKYPOINTS_DB.STAGING.VW_REDEMPTIONS_FLATTENED;

@@ -40,3 +40,7 @@ htmlcov/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Local assessment and recovery scripts
+docs/Assessment.sql
+src/ingestion/reconcile_initial_batch.py

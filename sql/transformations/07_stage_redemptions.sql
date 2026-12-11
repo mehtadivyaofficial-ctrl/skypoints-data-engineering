@@ -1,0 +1,75 @@
+﻿MERGE INTO SKYPOINTS_DB.STAGING.STG_REDEMPTIONS T
+USING (
+    SELECT
+        RAW_RECORD_ID,
+        MEMBER_ID,
+        FEED_DATE,
+        TXN_ID,
+        TXN_DATE,
+        PARTNER,
+        MILES_REDEEMED,
+        STATUS,
+        SOURCE_SYSTEM,
+        SOURCE_FILE,
+        SOURCE_ROW_NUMBER,
+        BATCH_ID,
+        SHA2(
+            TO_JSON(
+                ARRAY_CONSTRUCT(
+                    MEMBER_ID,
+                    FEED_DATE,
+                    TXN_ID,
+                    TXN_DATE,
+                    PARTNER,
+                    MILES_REDEEMED,
+                    STATUS
+                )
+            ), 256
+        ) AS RECORD_HASH,
+        INGESTED_AT
+    FROM SKYPOINTS_DB.STAGING.VW_REDEMPTION_VALIDATION
+    WHERE RULE_ID IS NULL
+    QUALIFY ROW_NUMBER() OVER (
+        PARTITION BY
+            RAW_RECORD_ID, PARTNER, TXN_ID,
+            MEMBER_ID, FEED_DATE, TXN_DATE,
+            MILES_REDEEMED, STATUS
+        ORDER BY ARRAY_INDEX
+    ) = 1
+) S
+
+ON T.RAW_RECORD_ID = S.RAW_RECORD_ID
+AND T.RECORD_HASH = S.RECORD_HASH
+
+WHEN NOT MATCHED THEN INSERT (
+    RAW_RECORD_ID,
+    MEMBER_ID,
+    FEED_DATE,
+    TXN_ID,
+    TXN_DATE,
+    PARTNER,
+    MILES_REDEEMED,
+    STATUS,
+    SOURCE_SYSTEM,
+    SOURCE_FILE,
+    SOURCE_ROW_NUMBER,
+    BATCH_ID,
+    RECORD_HASH,
+    INGESTED_AT
+)
+VALUES (
+    S.RAW_RECORD_ID,
+    S.MEMBER_ID,
+    S.FEED_DATE,
+    S.TXN_ID,
+    S.TXN_DATE,
+    S.PARTNER,
+    S.MILES_REDEEMED,
+    S.STATUS,
+    S.SOURCE_SYSTEM,
+    S.SOURCE_FILE,
+    S.SOURCE_ROW_NUMBER,
+    S.BATCH_ID,
+    S.RECORD_HASH,
+    S.INGESTED_AT
+);

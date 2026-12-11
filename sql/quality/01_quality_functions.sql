@@ -1,0 +1,69 @@
+﻿USE DATABASE SKYPOINTS_DB;
+USE SCHEMA STAGING;
+
+-- Normalize missing and blank source values.
+CREATE OR REPLACE FUNCTION SKYPOINTS_DB.STAGING.CLEAN_TEXT(V VARCHAR)
+RETURNS VARCHAR
+LANGUAGE SQL
+AS
+$$
+    CASE
+        WHEN V IS NULL THEN NULL
+        WHEN UPPER(TRIM(V)) IN ('', 'NULL', 'N/A') THEN NULL
+        ELSE TRIM(V)
+    END
+$$;
+
+-- Parse dates according to the source-specific format.
+CREATE OR REPLACE FUNCTION SKYPOINTS_DB.STAGING.PARSE_SOURCE_DATE(
+    V VARCHAR,
+    FMT VARCHAR
+)
+RETURNS DATE
+LANGUAGE SQL
+AS
+$$
+    CASE
+        WHEN V IS NULL THEN NULL
+
+        WHEN FMT = 'MMDDYYYY'
+             AND REGEXP_LIKE(TRIM(V), '[0-9]{7,8}')
+        THEN TRY_TO_DATE(LPAD(TRIM(V), 8, '0'), 'MMDDYYYY')
+
+        WHEN FMT = 'DDMMYYYY'
+             AND REGEXP_LIKE(TRIM(V), '[0-9]{8}')
+        THEN TRY_TO_DATE(TRIM(V), 'DDMMYYYY')
+
+        WHEN FMT = 'YYYYMMDD'
+             AND REGEXP_LIKE(TRIM(V), '[0-9]{8}')
+        THEN TRY_TO_DATE(TRIM(V), 'YYYYMMDD')
+
+        WHEN FMT = 'ISO'
+             AND REGEXP_LIKE(
+                 TRIM(V),
+                 '[0-9]{4}-[0-9]{2}-[0-9]{2}(T00:00:00)?'
+             )
+        THEN TRY_TO_DATE(LEFT(TRIM(V), 10), 'YYYY-MM-DD')
+
+        ELSE NULL
+    END
+$$;
+
+-- Standardize country codes.
+CREATE OR REPLACE FUNCTION SKYPOINTS_DB.STAGING.NORMALIZE_COUNTRY(V VARCHAR)
+RETURNS VARCHAR
+LANGUAGE SQL
+AS
+$$
+    CASE UPPER(SKYPOINTS_DB.STAGING.CLEAN_TEXT(V))
+        WHEN 'IND' THEN 'IND'
+        WHEN 'USA' THEN 'USA'
+        WHEN 'AUS' THEN 'AUS'
+        WHEN 'AU' THEN 'AUS'
+        WHEN 'CAN' THEN 'CAN'
+        WHEN 'PHIL' THEN 'PHL'
+        WHEN 'PHL' THEN 'PHL'
+        ELSE NULL
+    END
+$$;
+

@@ -1,0 +1,36 @@
+﻿MERGE INTO SKYPOINTS_DB.QUARANTINE.REJECTED_MEMBERS Q
+USING (
+    SELECT *
+    FROM SKYPOINTS_DB.STAGING.VW_MEMBER_VALIDATION
+    WHERE RULE_ID IS NOT NULL
+) V
+ON Q.RAW_RECORD_ID = V.RAW_RECORD_ID
+AND Q.RULE_ID = V.RULE_ID
+
+WHEN NOT MATCHED THEN INSERT (
+    RAW_RECORD_ID,
+    BATCH_ID,
+    SOURCE_SYSTEM,
+    SOURCE_FILE,
+    SOURCE_ROW_NUMBER,
+    RAW_PAYLOAD,
+    RULE_ID,
+    ERROR_MESSAGE
+)
+VALUES (
+    V.RAW_RECORD_ID,
+    V.BATCH_ID,
+    V.SOURCE_SYSTEM,
+    V.SOURCE_FILE,
+    V.SOURCE_ROW_NUMBER,
+    V.RAW_PAYLOAD,
+    V.RULE_ID,
+    CASE V.RULE_ID
+        WHEN 'DQ001' THEN 'Missing member name'
+        WHEN 'DQ002' THEN 'Missing member ID'
+        WHEN 'DQ003' THEN 'Missing enrollment date'
+        WHEN 'DQ004' THEN 'Invalid enrollment date'
+        WHEN 'DQ008' THEN 'Unsupported country'
+        WHEN 'DQ009' THEN 'Field length violation'
+    END
+);

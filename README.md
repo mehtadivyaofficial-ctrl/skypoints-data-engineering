@@ -1,102 +1,121 @@
+﻿# SkyPoints | Global Airline Loyalty Data Platform
 
-# SkyPoints — Global Loyalty Data Engineering Pipeline
+A data engineering solution for global airline loyalty
+members and partner mileage redemption transactions.
 
-## Project Overview
+## Business Objective
 
-SkyPoints is a data engineering assessment project designed to build a reliable, scalable, and maintainable data pipeline for global airline loyalty member profiles and redemption transactions.
+Consolidate heterogeneous member data, enforce data quality,
+derive customer attributes, route members by country,
+and integrate mileage redemption transactions.
 
-The proposed solution integrates heterogeneous source data, standardizes member profiles, enforces data quality rules, manages country-level member migration, and processes nested JSON redemption data using Python and Snowflake.
+## Architecture
 
-## Project Objectives
-
-- Ingest Excel, pipe-delimited flat files, and JSON data.
-- Standardize heterogeneous source schemas.
-- Validate mandatory fields and business rules.
-- Calculate member age and stale membership indicators.
-- Implement incremental processing and deduplication.
-- Maintain country-specific member tables.
-- Handle member migration using latest-record-wins logic.
-- Flatten nested JSON redemption transactions.
-- Integrate member profiles with redemption data.
-- Support auditability, idempotency, and failure recovery.
+```mermaid
+flowchart TD
+    A[Excel / Flat Files / JSON] --> B[Python Ingestion]
+    B --> C[Snowflake Internal Stage]
+    C --> D[Raw Layer]
+    D --> E[Validation and Standardization]
+    E --> F[Staging Layer]
+    E --> Q[Quarantine]
+    F --> G[Member Master]
+    G --> H[Country Tables]
+    F --> I[Redemption Transactions]
+    G --> J[Member Redemption View]
+    I --> J
+    B --> K[Audit and Monitoring]
+    E --> K
+```
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Component | Technology |
 |---|---|
-| Python 3.12 | Ingestion and pipeline orchestration |
-| Snowflake | Cloud data warehouse |
-| SQL | Data transformations and validation |
-| OpenPyXL | Excel file processing |
-| Pytest | Automated testing |
-| Ruff | Code quality and formatting |
-| Git and GitHub | Version control |
-| GitHub Actions | Continuous integration |
+| Programming | Python 3.12 |
+| Data Warehouse | Snowflake |
+| Transformation | SQL |
+| Authentication | RSA Key Pair |
+| Testing | Pytest |
+| Code Quality | Ruff |
+| CI | GitHub Actions |
+| Version Control | Git |
 
-## Proposed Architecture
+## Core Capabilities
 
-Source Systems
-    -> Python Ingestion
-    -> Snowflake Internal Stage
-    -> Raw Layer
-    -> Staging and Data Quality
-    -> Member Master
-    -> Country-Specific Tables
-    -> Member and Redemption Integration
+- Multi-format data ingestion
+- Bulk loading using COPY INTO
+- File-level idempotency using SHA256
+- Data validation and quarantine
+- Age and stale-member calculation
+- Latest-record-wins deduplication
+- Country-specific member routing
+- Nested JSON redemption processing
+- Member-redemption integration
+- Batch monitoring and auditing
+- Automated transformation execution
 
-## Repository Structure
+## Getting Started
 
-```text
-skypoints-data-engineering/
-├── .github/workflows/
-├── config/
-├── data/
-│   ├── raw/
-│   └── fixtures/
-├── docs/
-├── logs/
-├── sql/
-│   ├── ddl/
-│   ├── transformations/
-│   └── quality/
-├── src/
-│   ├── ingestion/
-│   ├── validation/
-│   └── utils/
-├── tests/
-│   ├── unit/
-│   └── integration/
-├── .env.example
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
+1. Clone the repository.
+2. Create and activate a Python virtual environment.
+3. Install dependencies from requirements.txt.
+4. Configure .env using .env.example.
+5. Configure Snowflake RSA authentication.
+6. Execute sql/ddl scripts in numeric order.
+7. Place authorized source files in data/raw.
 
-## Engineering Principles
+## Pipeline Execution
 
-- Modular and maintainable code
-- Separation of concerns
-- Configuration-driven processing
-- Incremental and idempotent data loads
-- Transactional data consistency
-- Automated testing
-- Secure credential management
-- Data quality and operational observability
+    python -m src.ingestion.run_ingestion
 
-## Data Privacy
+    python -m src.run_pipeline --as-of-date 2026-12-11
 
-Original assessment files and Snowflake credentials are excluded from version control. Synthetic fixtures will be used for publicly available tests and demonstrations.
+## Testing
 
-## Known Source Limitations
+    python -m pytest tests/unit -v
 
-The supplied datasets do not provide an authoritative global member identifier or a reliable source update timestamp. Identity resolution and record ordering assumptions will be documented explicitly.
+    python -m pytest tests/integration -v -s
 
-## Development Status
+    python -m ruff check src config tests
 
-Work in progress.
+## Expected Results
 
-The project is being developed incrementally. Implementation details, setup instructions, test results, architecture decisions, and execution evidence will be added as development progresses.
+| Metric | Expected Count |
+|---|---:|
+| Raw members | 14 |
+| Rejected members | 1 |
+| Valid staging members | 13 |
+| Unique members | 12 |
+| Country-routed members | 12 |
+| Redemption transactions | 2 |
+| Total redemption miles | 17000 |
+
+## Engineering Decisions and Limitations
+
+- Member name is the assessment-defined business key.
+- Last flight date is used as a recency proxy.
+- Missing optional attributes remain NULL.
+- Original assessment data and credentials are excluded
+  from the public repository.
+- Synthetic fixtures represent flat-file and JSON feeds.
+- Production-scale benchmarking remains outstanding.
+- Full pipeline atomicity and final automated verification
+  are pending.
+
+The expected results above are reconciliation targets,
+not confirmed automated test results.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Source Mapping](docs/source_to_target_mapping.md)
+- [Business Rules](docs/business_rules.md)
+- [Engineering Decisions](docs/engineering_decisions.md)
+- [Scalability and Security](docs/scalability_and_security.md)
+- [AI Usage](docs/ai_usage.md)
+- [Operational Runbook](docs/runbook.md)
 
 ## Author
 
-Divya Mehta — Data Engineer
+Divya Mehta

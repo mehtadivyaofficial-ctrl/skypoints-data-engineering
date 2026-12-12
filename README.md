@@ -119,3 +119,36 @@ not confirmed automated test results.
 ## Author
 
 Divya Mehta
+
+## Verified Business Reconciliation
+
+The assessment dataset was processed in Snowflake,
+and the following reconciliation results were observed.
+
+| Metric | Expected | Actual | Status |
+|---|---:|---:|---|
+| Raw member records | 14 | 14 | PASS |
+| Valid staging records | 13 | 13 | PASS |
+| Rejected member records | 1 | 1 | PASS |
+| Unique member profiles | 12 | 12 | PASS |
+| Country-routed members | 12 | 12 | PASS |
+| Redemption transactions | 2 | 2 | PASS |
+| Total redeemed miles | 17000 | 17000 | PASS |
+| Matched redemptions | 2 | 2 | PASS |
+
+### Idempotency Verification
+
+- Total observed ingestion runs: 5
+- Successful ingestion runs: 5
+- Initial files processed: 5
+- Subsequent replay runs: 4
+- Files skipped per replay: 5
+- Failed files: 0
+
+All eight business reconciliation metrics matched
+the expected results.
+
+These results demonstrate functional correctness
+for the observed assessment dataset. Production-scale
+performance and additional edge-case testing remain
+separate validation activities.
